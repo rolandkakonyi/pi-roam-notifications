@@ -1,0 +1,54 @@
+<?xml version="1.0"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="-30 -30 316 316">
+  <defs>
+    <linearGradient id="navy" x1="0.24" y1="0" x2="0.76" y2="1">
+      <stop stop-color="#324971"/>
+      <stop offset=".48" stop-color="#172946"/>
+      <stop offset="1" stop-color="#0b1329"/>
+    </linearGradient>
+    <linearGradient id="rim" x2=".12" y2="1">
+      <stop stop-color="#c5e0ff" stop-opacity=".63"/>
+      <stop offset=".5" stop-color="#a1bbfd" stop-opacity=".1"/>
+      <stop offset="1" stop-color="#040916" stop-opacity=".5"/>
+    </linearGradient>
+    <linearGradient id="steel" x2="0" y2="1">
+      <stop stop-color="#768cb0"/>
+      <stop offset="1" stop-color="#cde3ff"/>
+    </linearGradient>
+    <linearGradient id="sun" x1="0.35" y1="0" x2="0.66" y2="1">
+      <stop stop-color="#fffbd3"/>
+      <stop offset=".3" stop-color="#ffe688"/>
+      <stop offset=".57" stop-color="#ffcb50"/>
+      <stop offset="1" stop-color="#ff8d16"/>
+    </linearGradient>
+    <radialGradient id="aura">
+      <stop stop-color="#ffbc3d" stop-opacity=".38"/>
+      <stop offset="1" stop-color="#ffbe47" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="bell" x2="1" y2=".24">
+      <stop stop-color="#a9c1e3"/>
+      <stop offset=".2" stop-color="#f5faff"/>
+      <stop offset=".5" stop-color="white"/>
+      <stop offset=".86" stop-color="#d0e0fc"/>
+      <stop offset="1" stop-color="#91abd6"/>
+    </linearGradient>
+    <filter id="depth" x="-35%" y="-40%" width="170%" height="200%">
+      <feDropShadow dx="0" dy="7" stdDeviation="5" flood-color="#020716" flood-opacity=".56"/>
+    </filter>
+    <path id="tile" d="M128 2C70 2 44 2 23 23S2 70 2 128S2 212 23 233S70 254 128 254S212 254 233 233S254 186 254 128S254 44 233 23S186 2 128 2Z"/>
+  </defs>
+  <use href="#tile" filter="url(#depth)" fill="url(#navy)" stroke="url(#rim)" stroke-width="3"/>
+  <g filter="url(#depth)">
+    <circle cx="128" cy="55" r="15" fill="url(#steel)"/>
+    <path fill="url(#bell)" d="M128 51C94 51 75 75 74 107C73 128 68 138 55 151C46 161 51 174 65 174H191C205 174 210 161 201 151C188 138 183 128 182 107C181 75 162 51 128 51Z"/>
+    <path d="M91 96Q96 74 115 69" stroke="white" opacity=".72" fill="none" stroke-width="6" stroke-linecap="round"/>
+    <path d="M56 157Q69 153 85 153H171Q187 153 200 157" stroke="#b4c6de" opacity=".8" fill="none" stroke-width="3"/>
+    <path fill="#101c34" d="M86 180Q82 169 92 166Q115 161 119 141Q128 118 137 141Q141 161 164 166Q174 169 170 180Z"/>
+  </g>
+  <g transform="translate(128 176) scale(0.7)">
+    <circle r="75" fill="url(#aura)"/>
+    <path d="M-4-46Q0-56 4-46C11-18 18-11 46-4Q56 0 46 4C18 11 11 18 4 46Q0 56-4 46C-11 18-18 11-46 4Q-56 0-46-4C-18-11-11-18-4-46Z" fill="url(#sun)" stroke="#ffdf76" stroke-width="1.3"/>
+    <path d="M0-49L0 0L-49 0C-14-9-9-14 0-49Z" fill="#ffffec" opacity=".4"/>
+    <path d="M0 49L0 0L49 0C14 9 9 14 0 49Z" fill="#eb8200" opacity=".21"/>
+  </g>
+</svg>
