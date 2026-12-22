@@ -11,8 +11,8 @@ You need a Mac running macOS 13 or later, the Pi Roam desktop app (1.10.x or 1.1
 1. Clone the repository to a permanent location and build the helper:
 
    ```sh
-   git clone https://github.com/rolandkakonyi/pi-notifications.git
-   cd pi-notifications
+   git clone https://github.com/rolandkakonyi/pi-roam-notifications.git
+   cd pi-roam-notifications
    ./macos/install.sh
    printf '%s/plugin\n' "$PWD"
    ```
