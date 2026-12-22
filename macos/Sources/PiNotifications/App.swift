@@ -53,10 +53,8 @@ final class App: NSObject, NSApplicationDelegate, UNUserNotificationCenterDelega
     }
 
     nonisolated func userNotificationCenter(
-        _ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse,
-        withCompletionHandler completion: @escaping () -> Void
-    ) {
-        defer { completion() }
+        _ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse
+    ) async {
         guard response.actionIdentifier == UNNotificationDefaultActionIdentifier else { return }
         let content = response.notification.request.content
         guard let destination = try? Destination(content: content) else { return }
@@ -66,7 +64,13 @@ final class App: NSObject, NSApplicationDelegate, UNUserNotificationCenterDelega
             workspace.open(url)
         case .app, .local:
             if let app = workspace.urlForApplication(withBundleIdentifier: Destination.bundleID) {
-                workspace.open(app)
+                // Opening the .app as a file triggers App Management. Launch it without a document
+                // so a running Pi Roam also receives a reopen event when its window is closed.
+                do {
+                    try await workspace.openApplication(at: app, configuration: .init())
+                } catch {
+                    NSLog("Pi Notifications: cannot open Pi Roam: %@", error.localizedDescription)
+                }
             }
             if case .local(let socket, let request) = destination {
                 do {
