@@ -1,4 +1,4 @@
-import { generateKeyPairSync } from "node:crypto";
+import { generateKeyPairSync, randomUUID } from "node:crypto";
 import { buildPushPayload } from "@block65/webcrypto-web-push";
 import type { Context, Static } from "@earendil-works/pi-roam/v1";
 import type { Subscription } from "./contract.ts";
@@ -26,14 +26,34 @@ export function pushEndpoint(endpoint: string) {
 	);
 }
 
-export function message(origin: string, request?: string) {
+// An ordinary Inbox URL must never be enough to bring the server Mac to the foreground.
+export function desktopTickets() {
+	const tickets = new Map<string, { signIn: string; request: string; expires: number }>();
+	return {
+		issue(signIn: string, request = "") {
+			const now = Date.now();
+			for (const [id, entry] of tickets) if (entry.expires <= now) tickets.delete(id);
+			const ticket = randomUUID();
+			tickets.set(ticket, { signIn, request, expires: now + 300000 });
+			return ticket;
+		},
+		take(signIn: string, ticket: string) {
+			const entry = tickets.get(ticket);
+			if (!entry || entry.signIn !== signIn) return;
+			tickets.delete(ticket);
+			if (entry.expires > Date.now()) return entry.request;
+		},
+	};
+}
+
+export function message(origin: string, request?: string, ticket?: string) {
 	const detail = request ? `/${encodeURIComponent(request)}` : "";
 	return {
 		web_push: 8030,
 		notification: {
 			title: request ? "Pi Roam · Request waiting" : "Pi Roam · Notifications enabled",
 			body: request ? "Open the request in your Inbox." : "Open your Inbox.",
-			navigate: `${origin}/-/~inbox${detail}?app=pi.coding.app`,
+			navigate: `${origin}/-/~inbox${detail}?app=pi.coding.app${ticket ? `&pi-notifications=${ticket}` : ""}`,
 		},
 	};
 }

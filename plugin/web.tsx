@@ -15,8 +15,9 @@ import {
 } from "@earendil-works/pi-roam/v1/web";
 import { HostNeedsSeparateBar } from "@earendil-works/pi-roam/v1/web/chrome";
 import { preferenceSection } from "@earendil-works/pi-roam/v1/web/preferences";
-import { useEffect } from "react";
-import { TestNotification } from "./contract.ts";
+import { useEffect, useState } from "react";
+import { desktopEnabled } from "./browser.ts";
+import { TestNotification, WebPush } from "./contract.ts";
 import { Clicks } from "./own.ts";
 import { notificationsPlugin } from "./plugin.ts";
 import { Notifications, preferences } from "./preferences.tsx";
@@ -26,6 +27,32 @@ const sendTest: Command = {
 	title: preferences.message("macTest"),
 	icon: InboxIcon,
 };
+
+// Keep the signed-in Inbox page as the fallback, including for old or already opened alerts.
+function WebClicks() {
+	const me = useMe();
+	const native = useRegistry(HostNeedsSeparateBar);
+	// Pi normalizes away fragments before the web facet loads.
+	const [{ ticket, enabled }] = useState(() => {
+		const ticket = new URL(location.href).searchParams.get("pi-notifications");
+		return { ticket, enabled: !!ticket && desktopEnabled() };
+	});
+	const open = enabled && !native && me?.kind === "person" && me.owner;
+	const hold = useHeld(WebPush, open ? {} : undefined, ["desktop"]);
+	const held = hold.kind === "ready" ? hold.held : undefined;
+	const { overlap } = useAction(held);
+	useEffect(() => {
+		if (!ticket) return;
+		const url = new URL(location.href);
+		if (url.searchParams.get("pi-notifications") !== ticket) return;
+		url.searchParams.delete("pi-notifications");
+		history.replaceState(history.state, "", url);
+	}, [ticket]);
+	useEffect(() => {
+		if (ticket && held?.data.desktop) void overlap((ctx) => held.plain.openDesktop({ ticket }, ctx));
+	}, [held, overlap, ticket]);
+	return null;
+}
 
 function DesktopClicks() {
 	const me = useMe();
@@ -65,4 +92,5 @@ export default defineFacet((_host, self) => {
 	command(self, sendTest);
 	pageHold(self, NotificationCommand);
 	pageHold(self, DesktopClicks);
+	pageHold(self, WebClicks);
 });

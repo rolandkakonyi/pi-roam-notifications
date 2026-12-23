@@ -12,7 +12,7 @@ import {
 } from "@earendil-works/pi-roam/v1/web";
 import { HostNeedsSeparateBar } from "@earendil-works/pi-roam/v1/web/chrome";
 import { useEffect, useState } from "react";
-import { subscribe, supported, unsubscribe } from "./browser.ts";
+import { desktopEnabled, desktopPreference, macBrowser, subscribe, supported, unsubscribe } from "./browser.ts";
 import { WebPush } from "./contract.ts";
 import { notificationsPlugin } from "./plugin.ts";
 
@@ -23,6 +23,10 @@ export const preferences = notificationsPlugin.messages({
 		owner: "Only the machine owner can set up Inbox notifications.",
 		web: "This browser",
 		mac: "Server Mac",
+		handoff:
+			"Only use this on the Mac running Pi. Clicking a web alert opens a browser tab, then brings Pi Roam forward on the server Mac. No helper needed.",
+		desktopOn: "Open web alerts in the desktop app",
+		desktopOff: "Open web alerts in this browser only",
 		macNote: "Native alerts show workspace and session names. Turn them off if you also use Web Push on this Mac.",
 		detail:
 			"Receive a generic alert when a new request needs you. Your browser’s push service delivers the encrypted notification. Tap it to open the request on this Pi.",
@@ -45,6 +49,10 @@ export const preferences = notificationsPlugin.messages({
 		owner: "Nur der Gerätebesitzer kann Benachrichtigungen einrichten.",
 		web: "Dieser Browser",
 		mac: "Server-Mac",
+		handoff:
+			"Nur auf dem Mac verwenden, auf dem Pi läuft. Ein Klick öffnet einen Browser-Tab und holt Pi Roam auf dem Server-Mac in den Vordergrund. Keine Hilfs-App nötig.",
+		desktopOn: "Webhinweise in der Desktop-App öffnen",
+		desktopOff: "Webhinweise nur im Browser öffnen",
 		macNote:
 			"Native Hinweise zeigen Arbeitsbereich und Sitzung. Deaktiviere sie, wenn du auf diesem Mac auch Web Push nutzt.",
 		detail:
@@ -73,10 +81,16 @@ export function Notifications() {
 	const owner = me?.kind === "person" && me.owner;
 	const local = isLoopback(new URL(location.href));
 	const addresses = useHeld(PublicBase, owner && !local ? {} : undefined, ["host"]);
-	const hold = useHeld(WebPush, owner ? {} : undefined, ["publicKey", "installed", "mac"]);
+	const hold = useHeld(WebPush, owner ? {} : undefined, ["publicKey", "installed", "mac", "desktop"]);
 	const held = hold.kind === "ready" ? hold.held : undefined;
 	const action = useAction(held);
 	const [enabled, setEnabled] = useState<boolean>();
+	const [handoff, setHandoff] = useState(desktopEnabled);
+	function changeHandoff(on: boolean) {
+		if (on) localStorage.setItem(desktopPreference, "on");
+		else localStorage.removeItem(desktopPreference);
+		setHandoff(on);
+	}
 	const [notice, setNotice] = useState<"conflict" | "denied" | "failed" | "sent">();
 	const { overlap } = action;
 	const access = held?.plain;
@@ -108,6 +122,7 @@ export function Notifications() {
 		await action.run(async (ctx) => {
 			await held.plain.disable({}, ctx);
 			setEnabled(false);
+			changeHandoff(false);
 			await unsubscribe(publicKey);
 		});
 	};
@@ -130,6 +145,14 @@ export function Notifications() {
 						</Button>
 					)}
 					{notice && <RowNote>{t(notice)}</RowNote>}
+					{enabled && held.data.desktop && macBrowser() && (
+						<>
+							<RowNote>{t("handoff")}</RowNote>
+							<Button hierarchy="secondary" onClick={() => changeHandoff(!handoff)}>
+								{handoff ? t("desktopOff") : t("desktopOn")}
+							</Button>
+						</>
+					)}
 				</>
 			)}
 			{(installed || mac) && (

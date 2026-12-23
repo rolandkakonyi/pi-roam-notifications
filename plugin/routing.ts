@@ -4,10 +4,11 @@ import { Clicks } from "./own.ts";
 import { notificationsPlugin } from "./plugin.ts";
 
 export const LocalClicks = notificationsPlugin.local("local-clicks", {
-	version: 1,
+	version: 2,
 	params: {},
 	members: {
 		pending: str(),
+		open: method(obj({ request: str() })),
 		take: method(obj({ ticket: str() }), union([str(), nul()])),
 	},
 });
@@ -17,19 +18,26 @@ export function serveClicks(host: FacetHost<PiRoamPrincipal>) {
 		const pending = self.writable("");
 		let request = "";
 		let expires = 0;
+		function queue(id: string) {
+			request = id;
+			// The app may still be opening its window. Don't redirect an unrelated later launch.
+			expires = Date.now() + 30000;
+			pending.set(uuidv7());
+		}
 		self.contribute(ServerCommands, {
 			name: "pi-notifications-open",
 			run: async (_ctx, args) => {
 				// The Mac helper sends just the ID or "" for the Inbox. Never accept a URL.
 				if (typeof args !== "string" || !/^[a-zA-Z0-9_-]{0,128}$/.test(args)) return false;
-				request = args;
-				// The app may still be opening its window. Don't redirect an unrelated later launch.
-				expires = Date.now() + 30000;
-				pending.set(uuidv7());
+				queue(args);
 				return true;
 			},
 		});
 		return {
+			open: async ({ request }) => {
+				queue(request);
+				return null;
+			},
 			pending: self.derive([pending], ([value]) => value),
 			take: async ({ ticket }) => {
 				if (!ticket || ticket !== pending.value) return null;

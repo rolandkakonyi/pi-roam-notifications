@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { randomBytes } from "node:crypto";
+import { randomBytes, randomUUID } from "node:crypto";
 import { it } from "node:test";
 import { fileURLToPath } from "node:url";
 import { BACKGROUND_CONTEXT as context, Question } from "@earendil-works/pi-roam/v1";
@@ -40,6 +40,10 @@ it(
 				browser.evaluate(
 					`Array.from(document.querySelectorAll('button')).find(b=>b.textContent.includes(${JSON.stringify(label)})).click()`,
 				);
+			if (process.platform === "darwin") {
+				await browser.evaluate(`Object.defineProperty(navigator, "userAgent", {value: "Macintosh"});
+				void Object.defineProperty(navigator, "maxTouchPoints", {value: 0});`);
+			}
 			await click("Enable Web Push");
 			await t.waitFor(async () => assert.match(await browser.text("body"), /Test submitted/), { timeout: 5000 });
 			assert.deepEqual(
@@ -49,6 +53,13 @@ it(
 				["/", "/pi-notifications/"],
 			);
 			assert.equal(sends.length, 1);
+			if (process.platform === "darwin") {
+				await t.waitFor(async () => assert.match(await browser.text("body"), /Open web alerts in the desktop app/));
+				await click("Open web alerts in the desktop app");
+				await t.waitFor(async () =>
+					assert.match(await browser.text("body"), /Open web alerts in this browser only/),
+				);
+			}
 			assert.deepEqual(await browser.leave(), []);
 			const request = await server.host.root(async (ctx) => {
 				const things = await ctx.get(Things, {});
@@ -66,7 +77,16 @@ it(
 				);
 			}, context);
 			await t.waitFor(() => assert.equal(sends.length, 2));
-			await browser.open(message(page.origin, request.request).notification.navigate);
+			// An unknown ticket (e.g. after a server restart) must still open the request in the browser.
+			await browser.open(message(page.origin, request.request, randomUUID()).notification.navigate);
+			await t.waitFor(
+				async () =>
+					assert.equal(
+						await browser.evaluate("location.href"),
+						message(page.origin, request.request).notification.navigate,
+					),
+				{ timeout: 5000 },
+			);
 			await t.waitFor(async () => assert.match(await browser.text("body"), /Review homepage/), { timeout: 5000 });
 			// Model a declarative browser on the same origin. Sign-in and submit still use the real plugin.
 			await page.open("/?modal=pi.chrome.me/inbox-notifications");

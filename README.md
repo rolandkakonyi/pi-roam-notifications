@@ -29,6 +29,12 @@ You need Pi Roam 1.10.x or 1.11.x and Node.js 26.15.1 or later with npm. On the 
 
 The plugin supports [Declarative Web Push](https://webkit.org/blog/16535/meet-declarative-web-push/) where available. Otherwise it registers a worker scoped to `/pi-notifications/`, leaving Pi Roam's offline worker in place. The server accepts Apple, Google, Mozilla and Microsoft push endpoints. Your Pi needs outbound HTTPS access to the relevant provider. No separate mobile app or paid Apple developer account is required.
 
+### Open web alerts in the Mac desktop app
+
+In a Mac browser on the **same Mac that runs Pi**, enable Web Push and choose **Open web alerts in the desktop app**. This is a per-browser preference. The web alert still opens a tab at the exact request. Once signed in, the tab asks the server Mac to bring Pi Roam forward and select the request. This uses macOS `open`, not the Swift helper. Turn off native alerts to avoid duplicate banners.
+
+The browser cannot tell whether it is on the server Mac. Enabling this on a different Mac brings the app forward on the **server**, not the Mac you clicked on. Each alert carries a one-use identifier bound to the receiving sign-in. After five minutes or a server restart, the link still opens the browser but won't activate the desktop app.
+
 ### Delivery and privacy
 
 - Web alerts say **Pi Roam · Request waiting**. They omit the question, answers, reason, workspace and session names. The encrypted payload includes the request URL, never a sign-in token. The browser's push service can see delivery metadata such as timing and the subscription endpoint.
@@ -37,7 +43,7 @@ The plugin supports [Declarative Web Push](https://webkit.org/blog/16535/meet-de
 
 ## Optional native Mac alerts
 
-For notifications that open the **desktop app** instead of the browser, use macOS 13 or later with Swift 6 and the macOS SDK on the server Mac. Run Pi Roam as the signed-in desktop user.
+For notifications that open the **desktop app** without opening a browser tab, use macOS 13 or later with Swift 6 and the macOS SDK on the server Mac. Run Pi Roam as the signed-in desktop user.
 
 1. Run `./macos/install.sh` from the checkout. It builds and ad-hoc signs **Pi Notifications.app**, copies it to `~/Applications`, and registers it for clicks. It doesn't install a background service.
 2. Reopen Pi Roam if needed, then press **⌘K → Send test Inbox notification on the server Mac**. Allow notifications. Only this test requests permission.

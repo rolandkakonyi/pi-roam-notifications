@@ -4,6 +4,7 @@
 
 - Opt-in Web Push for the machine owner's browsers and Home Screen web apps, with exact Inbox links.
 - Inbox notification settings for browser subscriptions and independent native Mac alerts.
+- Optional handoff from browser notifications to Pi Roam on the server Mac without the native helper.
 
 ### Changed
 

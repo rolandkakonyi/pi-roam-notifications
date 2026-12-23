@@ -14,6 +14,16 @@ export function macInstalled(home: string) {
 	return process.platform === "darwin" && existsSync(helperPath(home));
 }
 
+export async function activateDesktop(ctx: Context) {
+	try {
+		await run("/usr/bin/open", ["-b", "com.earendil.pi-roam"], { signal: ctx.abortSignal, timeout: 5000 });
+		return true;
+	} catch {
+		ctx.abortSignal?.throwIfAborted();
+		return false;
+	}
+}
+
 export async function sendNotification(
 	{ home, dataDir }: Pick<ServerRuntime, "home" | "dataDir">,
 	addresses: readonly PublicAddress[],
