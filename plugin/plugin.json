@@ -3,5 +3,6 @@
 	"name": "rolandk.notifications",
 	"version": "0.1.0",
 	"title": "Pi Notifications",
-	"description": "Local macOS alerts for new Pi Roam Inbox requests waiting for the machine owner."
+	"description": "Web Push and optional native Mac alerts for new Inbox requests waiting for the machine owner.",
+	"requires": ["pi.sign-in", "pi.preferences"]
 }
