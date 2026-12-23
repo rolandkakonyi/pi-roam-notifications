@@ -1,5 +1,16 @@
 import { workerPath } from "./contract.ts";
 
+export const desktopPreference = "rolandk.notifications.openDesktop";
+
+// iPadOS can identify itself as Macintosh in desktop browsing mode.
+export function macBrowser() {
+	return navigator.userAgent.includes("Macintosh") && navigator.maxTouchPoints < 2;
+}
+
+export function desktopEnabled() {
+	return macBrowser() && localStorage.getItem(desktopPreference) === "on";
+}
+
 // Declarative Web Push can share Pi's root registration without modifying its offline worker.
 function declarative() {
 	return (window as Window & { pushManager?: PushManager }).pushManager;

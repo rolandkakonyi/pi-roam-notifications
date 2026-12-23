@@ -17,9 +17,10 @@ import {
 import { admitOwner, People, PublicAddresses, ServerRuntime } from "@earendil-works/pi-roam/v1/server";
 import { SignIns } from "@earendil-works/pi-roam/v1/server/sign-in";
 import { Subscription, WebPush } from "./contract.ts";
-import { macInstalled } from "./mac.ts";
+import { activateDesktop, macInstalled } from "./mac.ts";
 import { notificationsPlugin } from "./plugin.ts";
-import { message, newKeys, push } from "./push.ts";
+import { desktopTickets, message, newKeys, push } from "./push.ts";
+import { LocalClicks } from "./routing.ts";
 import { watchInbox } from "./watch.ts";
 
 const Devices = notificationsPlugin.document("devices", {
@@ -36,7 +37,7 @@ const Devices = notificationsPlugin.document("devices", {
 });
 
 export const PushStore = notificationsPlugin.local("push-store", {
-	version: 1,
+	version: 2,
 	params: {},
 	members: {
 		publicKey: str(),
@@ -45,6 +46,7 @@ export const PushStore = notificationsPlugin.local("push-store", {
 		enabled: method(obj({ signIn: SignInId }), bool()),
 		enable: method(obj({ signIn: SignInId, origin: str(), subscription: Subscription }), bool()),
 		disable: method(obj({ signIn: SignInId })),
+		openDesktop: method(obj({ signIn: SignInId, origin: str(), ticket: str() }), bool()),
 	},
 });
 
@@ -58,6 +60,10 @@ export function serveDevices(host: FacetHost<PiRoamPrincipal>) {
 		PushStore,
 		(_params, self) => {
 			const stored = self.document(Devices);
+			const clicks = process.platform === "darwin" ? self.get(LocalClicks, {}) : undefined;
+			const tickets = clicks && desktopTickets();
+			const notification = (origin: string, signIn: SignInId, id?: string) =>
+				message(origin, id, tickets?.issue(signIn, id));
 			const people = self.get(People, {});
 			const signIns = self.get(SignIns, {});
 			const addresses = self.registry(PublicAddresses);
@@ -100,7 +106,7 @@ export function serveDevices(host: FacetHost<PiRoamPrincipal>) {
 							const valid = allowed(origin) && (await active(signIn, ctx));
 							if (!current() || !stored.value.devices.some(same)) break;
 							const result = valid
-								? await push(stored.value, subscription, message(origin, id), ctx)
+								? await push(stored.value, subscription, notification(origin, signIn, id), ctx)
 								: "expired";
 							if (result === "failed") return false;
 							await stored.change((draft) => {
@@ -123,10 +129,23 @@ export function serveDevices(host: FacetHost<PiRoamPrincipal>) {
 					}, ctx);
 					return null;
 				},
+				openDesktop: async ({ signIn, origin, ticket }, ctx) => {
+					if (
+						!clicks ||
+						!allowed(origin) ||
+						!stored.value.devices.some((d) => d.signIn === signIn && d.origin === origin)
+					)
+						return false;
+					const request = tickets?.take(signIn, ticket);
+					if (request === undefined || !(await activateDesktop(ctx))) return false;
+					await clicks.open({ request }, ctx);
+					return true;
+				},
 				enabled: async ({ signIn }) => stored.value.devices.some((d) => d.signIn === signIn),
 				enable: async ({ signIn, origin, subscription }, ctx) => {
 					if (!allowed(origin)) return false;
-					if ((await push(stored.value, subscription, message(origin), ctx)) !== "accepted") return false;
+					if ((await push(stored.value, subscription, notification(origin, signIn), ctx)) !== "accepted")
+						return false;
 					await stored.change((draft) => {
 						const existing = draft.devices.find((d) => d.signIn === signIn);
 						const seen = existing ? [...existing.seen] : [...pending];
@@ -162,6 +181,12 @@ export function serveDevices(host: FacetHost<PiRoamPrincipal>) {
 				publicKey: store.publicKey,
 				mac: self.derive([store.mac], ([mac]) => mac ?? installed),
 				installed: constant(installed),
+				desktop: constant(process.platform === "darwin"),
+				openDesktop: async ({ ticket }, ctx) => {
+					await check(ctx);
+					if (!ctx.admittedOrigin) return false;
+					return store.openDesktop({ ticket, signIn: signIn(ctx), origin: ctx.admittedOrigin }, ctx);
+				},
 				setMac: async (args, ctx) => {
 					await check(ctx);
 					return store.setMac(args, ctx);

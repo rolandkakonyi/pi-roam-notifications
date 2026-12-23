@@ -3,7 +3,7 @@ import { randomBytes } from "node:crypto";
 import { it } from "node:test";
 import { runInNewContext } from "node:vm";
 import { BACKGROUND_CONTEXT as context } from "@earendil-works/pi-roam/v1";
-import { message, newKeys, push, pushEndpoint } from "../plugin/push.ts";
+import { desktopTickets, message, newKeys, push, pushEndpoint } from "../plugin/push.ts";
 import { worker } from "../plugin/push-worker.ts";
 
 it("only accepts HTTPS push providers, not arbitrary subscription URLs", () => {
@@ -53,11 +53,30 @@ it("encrypts the payload, signs with VAPID, and handles provider failures withou
 	assert.equal(await push(keys, subscription, data, context), "failed");
 });
 
+it("binds a one-use desktop handoff to the receiving sign-in and expires it after five minutes", (t) => {
+	const tickets = desktopTickets();
+	const now = t.mock.method(Date, "now", () => 1000);
+	const ticket = tickets.issue("laptop", "question");
+	const test = tickets.issue("laptop");
+	const old = tickets.issue("laptop", "old");
+	assert.equal(tickets.take("phone", ticket), undefined);
+	assert.equal(tickets.take("laptop", "question"), undefined);
+	assert.equal(tickets.take("laptop", ticket), "question");
+	assert.equal(tickets.take("laptop", ticket), undefined);
+	assert.equal(tickets.take("laptop", test), "");
+	now.mock.mockImplementation(() => 301000);
+	assert.equal(tickets.take("laptop", old), undefined);
+});
+
 it("uses the same exact, same-origin Inbox link for declarative push and worker clicks", async () => {
 	const origin = "https://pi.example.test";
-	const data = message(origin, "request-1");
+	const data = message(origin, "request-1", "test-ticket");
 	assert.equal(data.web_push, 8030);
-	assert.equal(data.notification.navigate, `${origin}/-/~inbox/request-1?app=pi.coding.app`);
+	assert.equal(
+		data.notification.navigate,
+		`${origin}/-/~inbox/request-1?app=pi.coding.app&pi-notifications=test-ticket`,
+	);
+	assert.equal(message(origin, "request-1").notification.navigate, `${origin}/-/~inbox/request-1?app=pi.coding.app`);
 	assert.equal(message(origin).notification.navigate, `${origin}/-/~inbox?app=pi.coding.app`);
 	const response = await worker();
 	assert.equal(response.kind, "bytes");

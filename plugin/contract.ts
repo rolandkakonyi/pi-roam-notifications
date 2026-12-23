@@ -17,15 +17,16 @@ export const Subscription = obj({
 });
 
 export const WebPush = notificationsPlugin.remote("web-push", {
-	version: 1,
+	version: 2,
 	params: {},
 	hostAddress: () => Server(),
 	admission: obj({}),
-	state: { publicKey: str(), mac: bool(), installed: bool() },
+	state: { publicKey: str(), mac: bool(), installed: bool(), desktop: bool() },
 	methods: {
 		enabled: method(obj({}), bool()),
 		enable: method(Subscription, bool()),
 		disable: method(obj({})),
+		openDesktop: method(obj({ ticket: str({ max: 64 }) }), bool()),
 		setMac: method(obj({ enabled: bool() })),
 	},
 });
