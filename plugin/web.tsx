@@ -14,19 +14,16 @@ import {
 	useRegistry,
 } from "@earendil-works/pi-roam/v1/web";
 import { HostNeedsSeparateBar } from "@earendil-works/pi-roam/v1/web/chrome";
+import { preferenceSection } from "@earendil-works/pi-roam/v1/web/preferences";
 import { useEffect } from "react";
 import { TestNotification } from "./contract.ts";
 import { Clicks } from "./own.ts";
 import { notificationsPlugin } from "./plugin.ts";
-
-const messages = notificationsPlugin.messages({
-	en: { test: "Send test Inbox notification on the server Mac" },
-	de: { test: "Testbenachrichtigung für den Posteingang auf dem Server-Mac senden" },
-});
+import { Notifications, preferences } from "./preferences.tsx";
 
 const sendTest: Command = {
 	id: notificationsPlugin.id("send-test"),
-	title: messages.message("test"),
+	title: preferences.message("macTest"),
 	icon: InboxIcon,
 };
 
@@ -58,7 +55,13 @@ function NotificationCommand() {
 }
 
 export default defineFacet((_host, self) => {
-	self.contribute(Translations, messages.translations);
+	self.contribute(Translations, preferences.translations);
+	preferenceSection(self, {
+		name: "inbox-notifications",
+		title: preferences.message("title"),
+		icon: InboxIcon,
+		component: Notifications,
+	});
 	command(self, sendTest);
 	pageHold(self, NotificationCommand);
 	pageHold(self, DesktopClicks);

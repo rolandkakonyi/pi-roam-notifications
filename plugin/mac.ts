@@ -1,4 +1,5 @@
 import { execFile } from "node:child_process";
+import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { promisify } from "node:util";
 import type { Context, RequestView } from "@earendil-works/pi-roam/v1";
@@ -7,6 +8,12 @@ import { inboxURL, notificationBody } from "./inbox.ts";
 
 const run = promisify(execFile);
 
+const helperPath = (home: string) => join(home, "Applications/Pi Notifications.app/Contents/MacOS/Pi Notifications");
+
+export function macInstalled(home: string) {
+	return process.platform === "darwin" && existsSync(helperPath(home));
+}
+
 export async function sendNotification(
 	{ home, dataDir }: Pick<ServerRuntime, "home" | "dataDir">,
 	addresses: readonly PublicAddress[],
@@ -14,7 +21,7 @@ export async function sendNotification(
 	row?: RequestView,
 ) {
 	if (process.platform !== "darwin") throw new Error("Pi Notifications requires a macOS server.");
-	const helper = join(home, "Applications/Pi Notifications.app/Contents/MacOS/Pi Notifications");
+	const helper = helperPath(home);
 	const relay = addresses.find((address) => address.kind === "relay");
 	const url = inboxURL(relay?.base, row?.request);
 	const args = row ? ["notify", row.request, "Pi Roam · Request waiting", notificationBody(row)] : ["test"];
